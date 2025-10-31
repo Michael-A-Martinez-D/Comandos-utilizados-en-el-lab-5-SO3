@@ -1,0 +1,267 @@
+Comandos usados practica 1
+============================================
+
+MV 1:
+ifconfig
+ls
+sudo mkdir sync
+ls
+cd sync
+touch archivo{1..100}.txt
+sudo touch archivo{1..100}.txt
+clear
+ls
+ssh-copy-id mdiaz-20251410@10.0.0.229
+ssh mdiaz-20251410@10.0.0.229
+ls
+clear
+rsync -avz /home/mdiaz-20251410/sync mdiaz-20251410@10.0.0.229:/home/mdiaz-20251410/sync2
+rsync -avz /home/mdiaz-20251410/sync mdiaz-20251410@10.0.0.229:/home/mdiaz-20251410/sync2/
+ls
+cd ..
+ls
+clear
+sudo nano script.sh
+ls
+sudo chmod +x script.sh 
+ls
+crontab -e
+
+rsync -avz /home/mdiaz-20251410/sync mdiaz-20251410@10.0.0.229:/home/mdiaz-20251410/sync2
+rsync -avz --delete /home/mdiaz-20251410/sync mdiaz-20251410@10.0.0.229:/home/mdiaz-20251410/sync2
+
+cd sync
+sudo touch PRUEBA.txt
+sudo nano script.sh
+ls
+cd ..
+ls
+sudo nano script.sh
+cd sync
+ls
+sudo rm archivo{1..99}.txt
+ls
+
+----------------------------------------------------------------------------------------------------------------
+MV 2 (clon):
+ifconfig
+ls
+ls sync2
+cd sync2
+ls sync
+ls
+rm -r sync
+ls
+cd ..
+ls
+ls sync2
+sync
+cd sync
+cd sync2
+ ls sync
+ls
+ls sync
+clear
+ls sync
+history
+ls sync
+history
+
+============================================
+
+Comandos usados practica 2
+
+============================================
+
+MV 1:
+ifconfig
+sudo hostnamectl set-hostname nodo1.cluster.local
+sudo nano /etc/hosts
+
+10.0.0.228 nodo1.cluster.local nodo1
+10.0.0.229 nodo2.cluster.local nodo2
+
+ping nodo2
+sudo dnf config-manager --enable ol9_addons
+sudo dnf config-manager --enable ol9_appstream
+sudo dnf config-manager --enable ol9_baseos_latest
+sudo dnf install pacemaker pcs corosync fence-agents-all 
+sudo passwd hacluster
+sudo systemctl enable pcsd
+sudo systemctl start pcsd
+sudo systemctl enable corosync
+sudo systemctl enable pacemaker
+clear
+firewall-cmd --permanent --add-service=high-availability
+sudo firewall-cmd --permanent --add-port=2224/tcp
+sudo firewall-cmd --permanent --add-port=3121/tcp
+sudo firewall-cmd --permanent --add-port=5403/tcp
+sudo firewall-cmd --permanent --add-port=21064/tcp
+sudo firewall-cmd --permanent --add-port=9929/tcp
+sudo firewall-cmd --permanent --add-port=9929/udp
+sudo firewall-cmd --permanent --add-port=5404/tcp
+sudo firewall-cmd --permanent --add-port=5404/udp
+sudo firewall-cmd --permanent --add-port=5405/tcp
+sudo firewall-cmd --permanent --add-port=5405/udp
+sudo firewall-cmd --reload
+sudo pcs host auth nodo1 nodo2 -u hacluster -p yaroa1234
+sudo pcs setup cluster nodo1 nodo2 --force
+sudo pcs cluster setup ip_cluster nodo1 nodo2 --force
+sudo pcs cluster start --all
+sudo pcs cluster enable --all
+sudo pcs property set stonith-enabled=false
+sudo pcs property set no-quorum-policy=ignore
+sudo pcs status nodes
+
+sudo pcs resource create ip_flotante ocf:heartbeat:IPaddr2 \
+ip=10.0.0.231 \
+cidr_netmask=24 \
+op monitor interval=30s \
+meta migration-threshold=3
+
+sudo pcs status resources
+ping 10.0.0.231
+
+-----------------------------------------------------------------------------------------------------------------------------
+
+MV 2:
+ifconfig
+sudo hostnamectl set-hostname nodo2.cluster.local
+sudo nano /etc/hosts
+
+10.0.0.228 nodo1.cluster.local nodo1
+10.0.0.229 nodo2.cluster.local nodo2
+
+ping nodo1
+sudo dnf config-manager --enable ol9_addons
+sudo dnf config-manager --enable ol9_baseos_latest
+sudo dnf config-manager --enable ol9_appstream
+sudo dnf install pacemaker pcs corosync fence-agents-all
+sudo passwd hacluster
+sudo systemctl enable pcsd
+sudo systemctl start pcsd
+sudo systemctl enbale corosync
+sudo systemctl enable corosync
+sudo systemctl enable pacemaker
+firewall-cmd --permanent --add-service=high-availability
+sudo firewall-cmd --permanent --add-port=2224/tcp
+sudo firewall-cmd --permanent --add-port=3121/tcp
+sudo firewall-cmd --permanent --add-port=5403/tcp
+sudo firewall-cmd --permanent --add-port=21064/tcp
+sudo firewall-cmd --permanent --add-port=9929/tcp
+sudo firewall-cmd --permanent --add-port=9929/udp
+sudo firewall-cmd --permanent --add-port=5404/tcp
+sudo firewall-cmd --permanent --add-port=5404/udp
+sudo firewall-cmd --permanent --add-port=5405/tcp
+sudo firewall-cmd --permanent --add-port=5405/udp
+sudo firewall-cmd --reload
+ifconfig
+clear
+ping 10.0.0.231
+
+============================================
+
+Comandos usados practica 3
+
+============================================
+
+MV 1:
+sudo systemctl status httpd
+ifconfig
+sudo nano /var/www/html/index.html
+
+<html><body><h1> Servidor 1 (10.0.0.228) </h1></body></html>
+
+firewall-cmd --permanent --add-service=http
+firewall-cmd --permanent --add-port=112/tcp
+sudo firewall-cmd --permanent --add-rich-rule='rule protocol value="vrrp" accept'
+sudo firewall-cmd --reload
+sudo systemctl restart httpd
+sudo dnf install keepalived
+sudo nano /etc/keepalived/keepalived.conf 
+
+! Configuration File for keepalived
+
+global_defs {
+    router_id LVS_DEVEL
+}
+
+
+vrrp_instance VI_1 {
+    state MASTER
+    interface ens160
+    virtual_router_id 51
+    priority 101
+    advert_int 1
+    
+    authentication {
+        auth_type PASS
+        auth_pass 1111
+    }
+    
+    virtual_ipaddress {
+        10.0.0.232/24
+    }
+        
+}
+
+sudo systemctl enable keepalived
+sudo systemctl start keepalived
+sudo systemctl status keepalived
+ip addr show
+sudo systemctl restart httpd
+
+#En firefox
+http://10.0.0.232
+
+--------------------------------------------------------------------------------------------------------
+
+MV 2:
+sudo systemctl status httpd
+ifconfig
+sudo nano /var/www/html/index.html
+
+<html><body><h1> Servidor 2 (10.0.0.229) </h1></body></html>
+
+firewall-cmd --permanent --add-service=http
+firewall-cmd --permanent --add-port=112/tcp
+sudo firewall-cmd --permanent --add-rich-rule='rule protocol value="vrrp" accept'
+sudo firewall-cmd --reload
+sudo systemctl restart httpd
+sudo dnf install keepalived
+sudo nano /etc/keepalived/keepalived.conf
+
+! Configuration File for keepalived
+
+global_defs {
+    router_id LVS_DEVEL
+}
+
+
+vrrp_instance VI_1 {
+    state BACKUP
+    interface ens160
+    virtual_router_id 51
+    priority 100
+    advert_int 1
+ 
+    authentication {
+        auth_type PASS
+        auth_pass 1111
+    }
+ 
+    virtual_ipaddress {
+        10.0.0.232/24
+    }
+ 
+}
+
+sudo systemctl enable keepalived
+sudo systemctl start keepalived
+sudo systemctl status keepalived
+ip addr show
+sudo systemctl restart httpd
+
+#En firefox
+http://10.0.0.232
+
